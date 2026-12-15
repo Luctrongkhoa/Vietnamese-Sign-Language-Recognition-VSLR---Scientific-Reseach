@@ -52,7 +52,9 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 
 Do kích thước các tập dữ liệu lớn (\~431 MB), toàn bộ dữ liệu đã được lưu trữ trên Google Drive. Vui lòng tải về và đặt đúng vào hai thư mục tương ứng:
 
-* **Link tải dữ liệu:** [Tải bộ dữ liệu từ Google Drive](https://drive.google.com/drive/folders/1zJ-sT8eZgSdByyQWvBxH7vxpt2TWGrbZ?usp=sharing)(https://drive.google.com/drive/folders/1VNVcDuK_rzNkg5E6Vw6iEYm06hN26SuK?usp=sharing)
+* **Link tải dữ liệu:** Tải bộ dữ liệu từ Google Drive
+* [vsl_data](https://drive.google.com/drive/folders/1zJ-sT8eZgSdByyQWvBxH7vxpt2TWGrbZ?usp=sharing)
+* [data](https://drive.google.com/drive/folders/1VNVcDuK_rzNkg5E6Vw6iEYm06hN26SuK?usp=sharing)
 
 Sau khi tải về và giải nén, sắp xếp các file theo đúng đường dẫn sau:
 
