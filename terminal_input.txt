@@ -1,0 +1,32 @@
+download requirements
+pip install -r requirements.txt
+
+download cuda for gpu training (if having a nvidia card)
+https://developer.nvidia.com/cuda-downloads or
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+
+build data from video input
+python build_data.py
+
+data augmentation
+python augmentation.py
+
+frame augmentation
+python frame_augmentation.py
+
+use gpu to train
+
+python -m train --experiment_name "my_vsl_experiment" --epochs 200 --lr 0.001 --training_set_path "vsl_data/data/vsl_train_final_augmented.pkl" --validation_set_path "vsl_data/data/vsl_val.pkl" --testing_set_path "vsl_data/data/vsl_test.pkl" --num_classes 3315 --device cuda
+python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/train.pkl" --validation_set_path "data/test1.pkl" --testing_set_path "data/test2.pkl" --num_classes 100 --device cuda
+python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/WLASL100_train_25fps.pkl" --validation_set_path "data/WLASL100_val_25fps.pkl" --testing_set_path "data/WLASL100_test_25fps.pkl" --num_classes 100 --device cuda
+python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/WLASL100_train_25fps_TemporalAugment.pkl" --validation_set_path "data/WLASL100_val_25fps.pkl" --testing_set_path "data/WLASL100_test_25fps.pkl" --num_classes 100 --device cuda
+
+python -m train --experiment_name "gpu_experiment" --epochs 200 --training_set_path "data/train_final.pkl" --validation_set_path "data/test1.csv" --num_classes 100 --device cuda
+ 
+python -m train --experiment_name "gpu_experiment" --epochs 200 --training_set_path "data/train_augment_frame.csv" --validation_set_path "data/test1.csv" --num_classes 100 --device cuda
+use cpu to train
+python -m train --experiment_name "cpu_experiment" --epochs 200 --training_set_path "data/train_augment_frame.csv" --validation_set_path "data/test1.csv" --num_classes 100 --device cpu
+
+test the train data
+python testCHECKPOINT.py
+

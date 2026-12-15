@@ -1,0 +1,14 @@
+2026-03-27 23:47:32,680 [INFO] Đang sử dụng thiết bị: cuda
+2026-03-27 23:49:26,946 [INFO] Starting gpu_experiment...
+
+
+2026-03-28 00:10:50,308 [INFO] Epoch 1: New best validation accuracy: 0.0200. Model saved.
+2026-03-28 00:10:50,343 [INFO] [1] TRAIN  loss: 4.6203 acc: 0.0116 LR: 0.001000
+2026-03-28 00:10:50,343 [INFO] [1] VALIDATION  acc: 0.0200
+2026-03-28 00:10:50,344 [INFO] 
+2026-03-28 01:02:31,649 [INFO] Đang sử dụng thiết bị: cuda
+2026-03-28 01:10:20,366 [INFO] Đang sử dụng thiết bị: cuda
+2026-03-28 01:18:57,923 [INFO] Đang sử dụng thiết bị: cuda
+2026-03-28 01:19:02,715 [INFO] Starting gpu_experiment...
+
+
