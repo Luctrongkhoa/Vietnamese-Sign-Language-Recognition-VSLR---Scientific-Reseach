@@ -1,20 +1,46 @@
-# Sign Language Recognition (VSL & WLASL)
+# Vietnamese Sign Language Recognition (V-SPOTER)
 
-Dự án nhận diện ngôn ngữ ký hiệu (hỗ trợ bộ dữ liệu VSL và WLASL100), bao gồm quy trình trích xuất dữ liệu từ video, tăng cường dữ liệu (data/frame augmentation), huấn luyện trên GPU/CPU và đánh giá mô hình.
+Hệ thống nhận diện ngôn ngữ ký hiệu tiếng Việt (VSL) và tiếng Anh (WLASL) dựa trên dữ liệu khung xương (Pose-based Skeleton) sử dụng kiến trúc Transformer **SPOTER** (*Sign Pose-based Transformer*).
 
 ---
 
-## 1. Cài đặt môi trường (Installation)
+## 1. Cấu trúc thư mục dự án
 
-### Cài đặt các thư viện cần thiết
+```text
+vietnamese-sign-language-recognition-v-spoter-main/
+├── augmentations/          # Các module tăng cường dữ liệu khung xương
+├── data/                   # Thư mục chứa bộ dữ liệu tiếng Anh (WLASL100)
+├── data_structurization/   # Xử lý và định dạng cấu trúc dữ liệu đầu vào
+├── datasets/               # Trình nạp dữ liệu (Dataset loaders) cho PyTorch
+├── normalization/          # Chuẩn hóa tọa độ các điểm khớp (keypoints)
+├── out-checkpoints/        # Thư mục lưu trọng số mô hình (checkpoints) sau khi huấn luyện
+├── out-img/                # Thư mục lưu biểu đồ đánh giá (Loss, Accuracy, Confusion Matrix...)
+├── spoter/                 # Kiến trúc lõi của mô hình SPOTER Transformer
+├── vsl_data/               # Thư mục dữ liệu ngôn ngữ ký hiệu tiếng Việt (VSL)
+│   ├── data/               # Các file dữ liệu đã trích xuất (.pkl)
+│   └── videos/             # Video đầu vào thô dùng để trích xuất dữ liệu
+├── build_data.py           # Script trích xuất tọa độ khung xương từ video
+├── augmentation.py         # Script tăng cường dữ liệu chuỗi tọa độ
+├── frame_augmentation.py   # Script tăng cường dữ liệu theo từng khung hình (frame)
+├── train.py                # Script huấn luyện mô hình
+├── testCHECKPOINT.py       # Script đánh giá và kiểm thử mô hình từ checkpoint
+└── requirements.txt        # Danh sách các thư viện Python cần thiết
+```
+
+---
+
+## 2. Cài đặt môi trường
+
+### Bước 1: Cài đặt các thư viện phụ thuộc
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Cài đặt PyTorch hỗ trợ GPU (Tùy chọn - dành cho card đồ họa NVIDIA)
+### Bước 2: Cài đặt CUDA & PyTorch hỗ trợ GPU (Khuyên dùng nếu có card NVIDIA)
 
-Nếu sử dụng GPU để tăng tốc quá trình huấn luyện, hãy cài đặt [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) hoặc cài đặt trực tiếp PyTorch bản hỗ trợ CUDA 11.8:
+* Tải và cài đặt bộ công cụ CUDA Toolkit tại: [NVIDIA CUDA Downloads](https://developer.nvidia.com/cuda-downloads)
+* Cài đặt PyTorch phiên bản tương thích với CUDA 11.8:
 
 ```bash
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
@@ -22,75 +48,89 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 
 ---
 
-## 2. Chuẩn bị & Tăng cường dữ liệu (Data Preparation)
+## 3. Chuẩn bị dữ liệu (Dataset)
 
-Thực hiện lần lượt các bước dưới đây để xây dựng tập dữ liệu từ video đầu vào và áp dụng các kỹ thuật tăng cường dữ liệu:
+Do kích thước các tập dữ liệu lớn (\~431 MB), toàn bộ dữ liệu đã được lưu trữ trên Google Drive. Vui lòng tải về và đặt đúng vào hai thư mục tương ứng:
 
-1. **Trích xuất dữ liệu từ video đầu vào:**
+* **Link tải dữ liệu:** [Tải bộ dữ liệu từ Google Drive](https://drive.google.com/drive/folders/1zJ-sT8eZgSdByyQWvBxH7vxpt2TWGrbZ?usp=sharing)(https://drive.google.com/drive/folders/1VNVcDuK_rzNkg5E6Vw6iEYm06hN26SuK?usp=sharing)
 
-   ```bash
-   python build_data.py
+Sau khi tải về và giải nén, sắp xếp các file theo đúng đường dẫn sau:
+
+1. **Dữ liệu Ngôn ngữ ký hiệu Tiếng Việt (VSL):** Đặt các file (`vsl_train_final_augmented.pkl`, `vsl_val.pkl`, `vsl_test.pkl`,...) vào thư mục:
+
+   ```text
+   vsl_data/data/
+   ```
+2. **Dữ liệu Ngôn ngữ ký hiệu Tiếng Anh (WLASL100):** Đặt các file (`WLASL100_train_25fps.pkl`, `WLASL100_val_25fps.pkl`, `WLASL100_test_25fps.pkl`, `train.pkl`,...) vào thư mục:
+
+   ```text
+   data/
    ```
 
-2. **Tăng cường dữ liệu (Data Augmentation):**
+*(Tùy chọn) Nếu tự xây dựng và tăng cường dữ liệu từ đầu thông qua video gốc trong `vsl_data/videos/`, chạy lần lượt các lệnh sau:*
 
-   ```bash
-   python augmentation.py
-   ```
+```bash
+# 1. Trích xuất dữ liệu khung xương từ video đầu vào
+python build_data.py
 
-3. **Tăng cường khung hình (Frame Augmentation):**
+# 2. Tăng cường dữ liệu (Data Augmentation)
+python augmentation.py
 
-   ```bash
-   python frame_augmentation.py
-   ```
+# 3. Tăng cường dữ liệu cấp độ khung hình (Frame Augmentation)
+python frame_augmentation.py
+```
 
 ---
 
-## 3. Huấn luyện mô hình (Training)
+## 4. Huấn luyện mô hình (Training)
 
-Bạn có thể lựa chọn cấu hình huấn luyện phù hợp với bộ dữ liệu (VSL hoặc WLASL100) và phần cứng hiện có (GPU hoặc CPU).
+Các file trọng số sau khi huấn luyện sẽ được lưu tự động vào thư mục `out-checkpoints/`.
 
-### Huấn luyện bằng GPU (`--device cuda`)
+### A. Huấn luyện trên GPU (`--device cuda`)
 
-* **Bộ dữ liệu VSL (3315 lớp):**
+**1. Huấn luyện với bộ dữ liệu Tiếng Việt (VSL - 3.315 lớp):**
 
-  ```bash
-  python -m train --experiment_name "my_vsl_experiment" --epochs 200 --lr 0.001 --training_set_path "vsl_data/data/vsl_train_final_augmented.pkl" --validation_set_path "vsl_data/data/vsl_val.pkl" --testing_set_path "vsl_data/data/vsl_test.pkl" --num_classes 3315 --device cuda
-  ```
+```bash
+python -m train --experiment_name "my_vsl_experiment" --epochs 200 --lr 0.001 --training_set_path "vsl_data/data/vsl_train_final_augmented.pkl" --validation_set_path "vsl_data/data/vsl_val.pkl" --testing_set_path "vsl_data/data/vsl_test.pkl" --num_classes 3315 --device cuda
+```
 
-* **Bộ dữ liệu WLASL100 (25 FPS):**
+**2. Huấn luyện với bộ dữ liệu Tiếng Anh (WLASL100 - 100 lớp):**
 
-  ```bash
-  python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/WLASL100_train_25fps.pkl" --validation_set_path "data/WLASL100_val_25fps.pkl" --testing_set_path "data/WLASL100_test_25fps.pkl" --num_classes 100 --device cuda
-  ```
+* Bản tiêu chuẩn (25fps):
 
-* **Bộ dữ liệu WLASL100 (25 FPS + Temporal Augmentation):**
+```bash
+python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/WLASL100_train_25fps.pkl" --validation_set_path "data/WLASL100_val_25fps.pkl" --testing_set_path "data/WLASL100_test_25fps.pkl" --num_classes 100 --device cuda
+```
 
-  ```bash
-  python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/WLASL100_train_25fps_TemporalAugment.pkl" --validation_set_path "data/WLASL100_val_25fps.pkl" --testing_set_path "data/WLASL100_test_25fps.pkl" --num_classes 100 --device cuda
-  ```
+* Bản có tăng cường theo thời gian (Temporal Augment):
 
-* **Huấn luyện với các tập dữ liệu tùy chỉnh khác (100 lớp):**
+```bash
+python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/WLASL100_train_25fps_TemporalAugment.pkl" --validation_set_path "data/WLASL100_val_25fps.pkl" --testing_set_path "data/WLASL100_test_25fps.pkl" --num_classes 100 --device cuda
+```
 
-  * Sử dụng file `.pkl` đầy đủ tập train/val/test:
+**3. Huấn luyện với các tập dữ liệu tùy chỉnh khác trong thư mục `data/`:**
 
-    ```bash
-    python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/train.pkl" --validation_set_path "data/test1.pkl" --testing_set_path "data/test2.pkl" --num_classes 100 --device cuda
-    ```
-  * Sử dụng `train_final.pkl` và tập validation dạng `.csv`:
+* Sử dụng tập `train.pkl`, `test1.pkl`, `test2.pkl`:
 
-    ```bash
-    python -m train --experiment_name "gpu_experiment" --epochs 200 --training_set_path "data/train_final.pkl" --validation_set_path "data/test1.csv" --num_classes 100 --device cuda
-    ```
-  * Sử dụng dữ liệu đã tăng cường khung hình (`train_augment_frame.csv`):
+```bash
+python -m train --experiment_name "my_experiment" --epochs 200 --lr 0.001 --training_set_path "data/train.pkl" --validation_set_path "data/test1.pkl" --testing_set_path "data/test2.pkl" --num_classes 100 --device cuda
+```
 
-    ```bash
-    python -m train --experiment_name "gpu_experiment" --epochs 200 --training_set_path "data/train_augment_frame.csv" --validation_set_path "data/test1.csv" --num_classes 100 --device cuda
-    ```
+* Sử dụng tập `train_final.pkl` và `test1.csv`:
 
-### Huấn luyện bằng CPU (`--device cpu`)
+```bash
+python -m train --experiment_name "gpu_experiment" --epochs 200 --training_set_path "data/train_final.pkl" --validation_set_path "data/test1.csv" --num_classes 100 --device cuda
+```
 
-Sử dụng lệnh sau nếu máy tính không có GPU rời hỗ trợ CUDA:
+* Sử dụng tập dữ liệu CSV đã tăng cường khung hình (`train_augment_frame.csv`):
+
+```bash
+python -m train --experiment_name "gpu_experiment" --epochs 200 --training_set_path "data/train_augment_frame.csv" --validation_set_path "data/test1.csv" --num_classes 100 --device cuda
+```
+
+### B. Huấn luyện trên CPU (`--device cpu`)
+
+Dành cho trường hợp máy không có GPU rời:
 
 ```bash
 python -m train --experiment_name "cpu_experiment" --epochs 200 --training_set_path "data/train_augment_frame.csv" --validation_set_path "data/test1.csv" --num_classes 100 --device cpu
@@ -98,9 +138,9 @@ python -m train --experiment_name "cpu_experiment" --epochs 200 --training_set_p
 
 ---
 
-## 4. Đánh giá và Kiểm thử (Testing)
+## 5. Kiểm thử mô hình (Testing)
 
-Chạy script kiểm thử trên checkpoint đã huấn luyện:
+Sau khi huấn luyện xong và có file trọng số trong `out-checkpoints/`, chạy lệnh sau để đánh giá độ chính xác của mô hình trên tập kiểm thử:
 
 ```bash
 python testCHECKPOINT.py
